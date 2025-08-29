@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { ethers, BrowserProvider } from "ethers";
 import nftAbi from "./ZaneNFT.json";
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+
 
 function AvatarDapp() {
     const [address, setAddress] = useState(null);
@@ -13,9 +16,15 @@ function AvatarDapp() {
     console.log(ethers)
 
     const provider = new BrowserProvider(window.ethereum);
-    const contract = new ethers.Contract(nftAddress, nftAbi.abi, provider);
 
+    let contract;
+    // ✅ 2. 获取 signer（MetaMask 当前选中的账户）
+    provider.getSigner().then(signer  => {
+        console.log(signer)
+        contract = new ethers.Contract(nftAddress, nftAbi.abi, signer );
+    })
 
+    
 
     const connectWallet = async () => {
         if (window.ethereum) {
@@ -29,7 +38,6 @@ function AvatarDapp() {
             alert("请安装 MetaMask");
         }
     };
-
 
     const getTokenIds = async (userAddress) => {
         const tokenIds = [];
@@ -48,8 +56,6 @@ function AvatarDapp() {
         return tokenIds;
     };
 
-
-
     const getTokenMetadata = async (tokenId) => {
         const tokenUri = await contract.tokenURI(tokenId);
 
@@ -59,6 +65,22 @@ function AvatarDapp() {
 
         return metadata; // 通常包含 {name, description, image} 
     };
+
+    const mintNft = async () => {
+        if (address) {
+            let json = {
+                "name": "Zane",
+                "description": "Zane NFT",
+                "image": "https://cdn.pixabay.com/photo/2020/12/11/03/51/dessert-5821863_640.jpg"
+            }
+            const tx = await contract.mintAvatar("0x98ACcBf0C7511595b8C0aF13Ae1465518f0a1ebe", JSON.stringify(json));
+            const receipt = await tx.wait();
+            console.log(receipt);
+        } else {
+            alert("请先连接钱包");
+            return;
+        }
+    }
 
 
     useEffect(() => {
@@ -81,16 +103,40 @@ function AvatarDapp() {
 
     return (
         <>
-            <div>
-                {!address && <button onClick={connectWallet}>连接钱包</button>}
-                <div className="nft-gallery">
-                    {nfts.map((nft, index) => (
-                        <div key={index} className="nft-item">
-                            <img src={nft.image} alt={nft.name} style={{ width: 150, height: 150 }} />
-                            <p>{nft.name}</p>
+            <div class="m-10 shadow-xl min-h-96 p-8">
+                {!address && <Button onClick={connectWallet}>连接钱包</Button>}
+
+                {address && <div>已连接地址: {address}</div>}
+
+                <div class="flex flex-row">
+                    <div class="basis-64 mt-2 mr-2">
+                        <div class="mb-2">
+                            <Input placeholder="请输入NFT名称" />
                         </div>
-                    ))}
+
+                        <div class="mb-2">
+                            <Input placeholder="请输入NFT描述" />
+                        </div>
+                        <div>
+                            <Input placeholder="请输入NFT图片链接" />
+                        </div>
+                        <Button onClick={mintNft}>铸造NFT</Button>
+                    </div>
+                    <div class="basis-64">
+                        <div>
+                            {nfts.map((nft, index) => (
+                                <div key={index}>
+                                    <div style={{ width: 150 }}>
+                                        <img src={nft.image} alt={nft.name} style={{ width: 150, height: 150 }} />
+                                        <p class="text-blue-600">{nft.name}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
                 </div>
+
+
             </div>
         </>
     );
